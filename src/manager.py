@@ -1,30 +1,33 @@
-"""
-Manager class for handling apartment management operations.
-"""
+"""Manager class for handling apartment management operations."""
 
-from typing import List
 from datetime import datetime
 
 from src.models import (
     Apartment,
+    ApartmentEvent,
+    ApartmentSettlement,
     Bill,
     Parameters,
     Tenant,
-    ApartmentEvent,
     TenantBlacklistEntry,
     TenantSettlement,
     Transfer,
-    ApartmentSettlement,
 )
 
 
 class Manager:
-    """
-    Manager class responsible for loading data and providing methods
+    """Manager class responsible for loading data and providing methods
     to manage apartments, tenants, transfers, bills, and apartment events.
     """
 
     def __init__(self, parameters: Parameters):
+        """Inicjalizuje managera i ładuje dane początkowe.
+
+        Args:
+        ----
+            parameters (Parameters): Parametry konfiguracyjne z limitami i ścieżkami.
+
+        """
         self.parameters = parameters
 
         self.apartments = {}
@@ -43,19 +46,32 @@ class Manager:
         self.transfers = Transfer.from_json_file(self.parameters.transfers_json_path)
         self.bills = Bill.from_json_file(self.parameters.bills_json_path)
         self.tenants_blacklist = TenantBlacklistEntry.from_json_file(
-            self.parameters.tenants_blacklist_json_path
+            self.parameters.tenants_blacklist_json_path,
         )
 
     def load_additional_data(self):
         """Load additional data such as apartment events from JSON files."""
         self.apartment_events = ApartmentEvent.from_json_file(
-            self.parameters.apartment_events_json_path
+            self.parameters.apartment_events_json_path,
         )
 
     def generate_apartment_events_report(
-        self, apartment_key: str, only_unsolved: bool = True
-    ) -> List[ApartmentEvent]:
-        """Generate a report of apartment events for a given apartment key."""
+        self,
+        apartment_key: str,
+        only_unsolved: bool = True,
+    ) -> list[ApartmentEvent]:
+        """Generuje raport zdarzeń dla konkretnego mieszkania.
+
+        Args:
+        ----
+            apartment_key (str): Unikalny kod apartamentu.
+            only_unsolved (bool): Jeśli True, zwraca tylko nierozwiązane incydenty.
+
+        Returns:
+        -------
+            List[ApartmentEvent]: Lista obiektów zdarzeń spełniających kryteria.
+
+        """
         if apartment_key not in self.apartments:
             raise ValueError("Apartment key does not exist")
         return [
@@ -77,9 +93,24 @@ class Manager:
         return self.apartments.get(apartment_key, None)
 
     def get_apartment_costs(
-        self, apartment_key: str, year: int = None, month: int = None
+        self,
+        apartment_key: str,
+        year: int = None,
+        month: int = None,
     ) -> float | None:
-        """Calculate the total costs for a given apartment, optionally filtered by year/month."""
+        """Calculate the total costs for a given apartment, optionally filtered by year/month.
+
+        Args:
+        ----
+            apartment_key (str): Kod apartamentu.
+            year (int): Rok rozliczeniowy (opcjonalnie).
+            month (int): Miesiąc rozliczeniowy (opcjonalnie).
+
+        Returns:
+        -------
+            float | None: Suma kwot rachunków lub None, jeśli apartament nie istnieje.
+
+        """
         if month is not None and (month < 1 or month > 12):
             raise ValueError("Month must be between 1 and 12")
         if apartment_key not in self.apartments:
@@ -95,9 +126,24 @@ class Manager:
         return total_cost
 
     def get_settlement(
-        self, apartment_key: str, year: int, month: int
+        self,
+        apartment_key: str,
+        year: int,
+        month: int,
     ) -> ApartmentSettlement | None:
-        """Get the apartment settlement for a given apartment key, year, and month."""
+        """Get the apartment settlement for a given apartment key, year, and month.
+
+        Args:
+        ----
+            apartment_key (str): Kod apartamentu.
+            year (int): Rok rozliczenia.
+            month (int): Miesiąc rozliczenia.
+
+        Returns:
+        -------
+            ApartmentSettlement | None: Obiekt rozliczenia lub None w przypadku błędu danych.
+
+        """
         if month < 1 or month > 12:
             raise ValueError("Month must be between 1 and 12")
         if apartment_key not in self.apartments:
@@ -115,9 +161,21 @@ class Manager:
         )
 
     def create_tenants_settlements(
-        self, apartment_settlement: ApartmentSettlement
-    ) -> List[TenantSettlement] | None:
-        """Create tenant settlements based on the apartment settlement."""
+        self,
+        apartment_settlement: ApartmentSettlement,
+    ) -> list[TenantSettlement] | None:
+        """Create tenant settlements based on the apartment settlement.
+        Dzieli koszty apartamentu na poszczególnych najemców.
+
+        Args:
+        ----
+            apartment_settlement (ApartmentSettlement): Obiekt rozliczenia całego mieszkania.
+
+        Returns:
+        -------
+            List[TenantSettlement] | None: Lista rozliczeń dla każdego lokatora.
+
+        """
         if apartment_settlement.month < 1 or apartment_settlement.month > 12:
             raise ValueError("Month must be between 1 and 12")
         if apartment_settlement.apartment not in self.apartments:
@@ -142,8 +200,21 @@ class Manager:
             for tenant in tenants_in_apartment
         ]
 
-    def get_debtors(self, apartment_key: str, year: int, month: int) -> List[str]:
-        """Get a list of tenant names (debtors) for a given apartment key, year, and month."""
+    def get_debtors(self, apartment_key: str, year: int, month: int) -> list[str]:
+        """Get a list of tenant names (debtors) for a given apartment key, year, and month.
+        Identyfikuje najemców, którzy nie opłacili pełnej kwoty za dany miesiąc.
+
+        Args:
+        ----
+            apartment_key (str): Kod apartamentu.
+            year (int): Rok.
+            month (int): Miesiąc.
+
+        Returns:
+        -------
+            List[str]: Lista imion i nazwisk dłużników.
+
+        """
         if month < 1 or month > 12:
             raise ValueError("Month must be between 1 and 12")
         output = []
@@ -169,7 +240,20 @@ class Manager:
         return output
 
     def calculate_tax(self, year: int, month: int, tax_rate: float) -> float:
-        """Calculate the tax amount based on the total income from transfers."""
+        """Calculate the tax amount based on the total income from transfers.
+        Oblicza podatek do zapłacenia od przychodów (przelewów).
+
+        Args:
+        ----
+            year (int): Rok.
+            month (int): Miesiąc.
+            tax_rate (float): Stawka podatkowa (np. 0.085).
+
+        Returns:
+        -------
+            float: Kwota podatku zaokrąglona do pełnych złotych.
+
+        """
         total_income = sum(
             transfer.amount_pln
             for transfer in self.transfers
@@ -193,7 +277,18 @@ class Manager:
         return total_deposits - total_due
 
     def get_annual_balance(self, year: int) -> float:
-        """Calculate the annual balance for a given year based on transfers and bills."""
+        """Calculate the annual balance for a given year based on transfers and bills.
+        Oblicza roczny balans (Przychody - Koszty).
+
+        Args:
+        ----
+            year (int): Rok, dla którego liczony jest balans.
+
+        Returns:
+        -------
+            float: Roczny wynik finansowy.
+
+        """
         total_income = sum(
             transfer.amount_pln
             for transfer in self.transfers
@@ -229,7 +324,18 @@ class Manager:
         return True
 
     def check_tenant_blacklist(self, tenant_name: str) -> bool:
-        """Check if a tenant is in the blacklist."""
+        """Check if a tenant is in the blacklist.
+        Sprawdza, czy najemca znajduje się na czarnej liście.
+
+        Args:
+        ----
+            tenant_name (str): Imię i nazwisko najemcy.
+
+        Returns:
+        -------
+            bool: True, jeśli najemca jest zablokowany.
+
+        """
         return any(
             entry for entry in self.tenants_blacklist if entry.tenant == tenant_name
         )

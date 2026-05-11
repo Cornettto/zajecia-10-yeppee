@@ -8,13 +8,27 @@ permissions:
   id-token: write
 
 jobs:
+  permissions:
+    contents: read
+    pages: write
+    id-token: write
   test:
     name: Test with pytest
     runs-on: ubuntu-22.04
 
     steps:
     - uses: actions/checkout@v6
+    - name: Generate Docs
+      run: uv run pdoc src/ -o ./docs-output
 
+    - name: Upload Artifact
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: './docs-output'
+
+    - name: Deploy to GitHub Pages
+      uses: actions/deploy-pages@v4
+      
     - name: Install UV
       uses: astral-sh/setup-uv@v7
       with:
