@@ -175,7 +175,7 @@ class TenantSettlement(BaseModel):
 class ApartmentEvent(BaseModel):
     """An apartment event model representing an event or issue related to an apartment.
 
-    Attributes
+    Attributes:
     ----------
         date (str): Data wystąpienia zdarzenia.
         apartment (str): Kod apartamentu.
@@ -183,6 +183,16 @@ class ApartmentEvent(BaseModel):
         tenant (str | None): Najemca zgłaszający problem.
         description (str): Opis usterki lub zdarzenia.
         solved (bool): Czy problem został rozwiązany.
+
+    Example:
+    -------
+        >>> event = ApartmentEvent(
+        ...     date="2024-05-10",
+        ...     apartment="APT-01",
+        ...     description="Awaria kranu w kuchni",
+        ...     amount_pln=150.0
+        ... )
+        >>> print(f"Status naprawy: {'Rozwiązany' if event.solved else 'W toku'}")
 
     """
 
@@ -195,7 +205,15 @@ class ApartmentEvent(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> list["ApartmentEvent"]:
-        """Load apartment events from a JSON file."""
+        """Load apartment events from a JSON file.
+
+        Example:
+        -------
+            >>> apartments = Apartment.from_json_file("data/apartments.json")
+            >>> first_apt = apartments["APT-01"]
+            >>> print(f"Mieszkanie: {first_apt.name}, Powierzchnia: {first_apt.area_m2}m2")
+
+        """
         data = None
         with open(file_path, encoding="utf-8") as file:
             data = json.load(file)

@@ -175,6 +175,13 @@ class Manager:
         -------
             List[TenantSettlement] | None: Lista rozliczeń dla każdego lokatora.
 
+        Example:
+        -------
+            >>> settlement = manager.get_settlement("APT-01", 2024, 3)
+            >>> tenant_reports = manager.create_tenants_settlements(settlement)
+            >>> for report in tenant_reports:
+            ...     print(f"{report.tenant}: {report.total_due_pln} PLN")
+
         """
         if apartment_settlement.month < 1 or apartment_settlement.month > 12:
             raise ValueError("Month must be between 1 and 12")
@@ -213,6 +220,12 @@ class Manager:
         Returns:
         -------
             List[str]: Lista imion i nazwisk dłużników.
+
+        Example:
+        -------
+            >>> manager = Manager(params)
+            >>> debtors = manager.get_debtors("APT-101", 2024, 5)
+            >>> print(f"Dłużnicy: {debtors}")
 
         """
         if month < 1 or month > 12:
@@ -253,6 +266,13 @@ class Manager:
         -------
             float: Kwota podatku zaokrąglona do pełnych złotych.
 
+        Example:
+        -------
+            >>> manager = Manager(params)
+            >>> # Oblicz podatek ryczałtowy 8.5% za styczeń 2024
+            >>> tax = manager.calculate_tax(2024, 1, 0.085)
+            >>> print(f"Podatek do zapłaty: {tax} PLN")
+
         """
         total_income = sum(
             transfer.amount_pln
@@ -287,6 +307,12 @@ class Manager:
         Returns:
         -------
             float: Roczny wynik finansowy.
+
+        Example:
+        -------
+            >>> manager = Manager(params)
+            >>> balance = manager.get_annual_balance(year=2024)
+            >>> print(f"Wynik: {balance} PLN")
 
         """
         total_income = sum(
@@ -334,6 +360,12 @@ class Manager:
         Returns:
         -------
             bool: True, jeśli najemca jest zablokowany.
+
+        Example:
+        -------
+            >>> manager = Manager(params)
+            >>> if manager.check_tenant_blacklist("Jan Kowalski"):
+            ...     print("Uwaga! Ten najemca jest na czarnej liście.")
 
         """
         return any(
